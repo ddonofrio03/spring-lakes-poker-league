@@ -20,9 +20,10 @@ const TOC = {
   // Dave's regular seat: always Main Tan Table, seat 5
   PINNED: { name: 'Dave D', seat: 5 },
   // Also always at Main Tan Table (any open seat)
-  TAN_PLAYERS: ['Greg C', 'Zack C'],
-  // Always at New Cool Table. Rocky may no-show; at Cool, Tan stays the bigger table.
-  COOL_PLAYERS: ['John W', 'Rocky P'],
+  // Rocky may no-show; with 15 in, Tan has 8, so losing him still leaves 7 and 7.
+  TAN_PLAYERS: ['Greg C', 'Zack C', 'Rocky P'],
+  // Always at New Cool Table (Krish takes Rocky's old seat there)
+  COOL_PLAYERS: ['John W', 'Krish'],
 
   esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
