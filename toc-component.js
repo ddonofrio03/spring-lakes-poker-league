@@ -20,10 +20,16 @@ const TOC = {
   // Dave's regular seat: always Main Tan Table, seat 5
   PINNED: { name: 'Dave D', seat: 5 },
   // Also always at Main Tan Table (any open seat)
-  // Rocky may no-show; with 15 in, Tan has 8, so losing him still leaves 7 and 7.
-  TAN_PLAYERS: ['Greg C', 'Zack C', 'Rocky P'],
+  TAN_PLAYERS: ['Greg C', 'Zack C'],
   // Always at New Cool Table (Krish takes Rocky's old seat there)
   COOL_PLAYERS: ['John W', 'Krish'],
+  // Night-of seating: used as-is while the sign-ups match it exactly, so
+  // players keep their seats. Rocky no-showed (Tan seat 3 stays empty) and
+  // Mike R / Eric L swapped tables to keep it 7 and 7.
+  LOCKED_SEATING: [
+    { name: 'Main Tan Table', seats: { 1: 'Greg C', 2: 'Upen', 4: 'Shane J', 5: 'Dave D', 6: 'Mike R', 7: 'Eddie B', 8: 'Zack C' } },
+    { name: 'New Cool Table', seats: { 1: 'Chip G', 2: 'Krish', 3: 'Mike D', 4: 'Jeff H', 5: 'Phil M', 6: 'John W', 7: 'Eric L' } }
+  ],
 
   esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,6 +93,9 @@ const TOC = {
     const n = players.length;
     if (n === 0) return [];
 
+    const locked = this.lockedSeating(players);
+    if (locked) return locked;
+
     const sorted = [...players].sort((a, b) => b.chips - a.chips || a.name.localeCompare(b.name));
     const numTables = Math.ceil(n / this.SEATS_PER_TABLE);
     let groups;
@@ -115,6 +124,19 @@ const TOC = {
           avg: total / g.length
         };
       });
+  },
+
+  // The locked night-of layout, or null if sign-ups no longer match it
+  lockedSeating(players) {
+    if (!this.LOCKED_SEATING) return null;
+    const byName = Object.fromEntries(players.map(p => [p.name, p]));
+    const lockedNames = this.LOCKED_SEATING.flatMap(t => Object.values(t.seats));
+    if (lockedNames.length !== players.length || !lockedNames.every(n => byName[n])) return null;
+    return this.LOCKED_SEATING.map(t => {
+      const seats = Object.entries(t.seats).map(([seat, name]) => ({ seat: +seat, ...byName[name] }));
+      const total = seats.reduce((s, p) => s + p.chips, 0);
+      return { name: t.name, seats, total, avg: total / seats.length };
+    });
   },
 
   // Interleave stacks around the table, keeping the pinned player in their seat
