@@ -20,10 +20,9 @@ const TOC = {
   // Dave's regular seat: always Main Tan Table, seat 5
   PINNED: { name: 'Dave D', seat: 5 },
   // Also always at Main Tan Table (any open seat)
-  TAN_PLAYERS: ['Zack C', 'John W'],
-  // Manual swaps applied after balancing: [goes to Tan, goes to the other table].
-  // Rocky may no-show, so he takes Tan's 7th seat and Eddie moves over.
-  SWAPS: [['Rocky P', 'Eddie B']],
+  TAN_PLAYERS: ['Greg C', 'Zack C'],
+  // Always at New Cool Table. Rocky may no-show; at Cool, Tan stays the bigger table.
+  COOL_PLAYERS: ['John W', 'Rocky P'],
 
   esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,35 +132,36 @@ const TOC = {
 
   // Exact search: try every way to pick the Main Tan Table's players.
   // Tan always gets the extra player on an odd count, and the pinned
-  // player (Dave) and TAN_PLAYERS always sit at Tan.
+  // player (Dave) and TAN_PLAYERS always sit at Tan, COOL_PLAYERS at Cool.
   bestTwoWaySplit(sorted) {
     const n = sorted.length;
     const sizeA = Math.ceil(n / 2);
     const grand = sorted.reduce((s, p) => s + p.chips, 0);
-    const tanNames = [this.PINNED.name, ...this.TAN_PLAYERS];
-    const requiredMask = sorted.reduce((m, p, i) => tanNames.includes(p.name) ? m | (1 << i) : m, 0);
-    let bestMask = 0, bestDiff = Infinity;
+    const maskOf = names => sorted.reduce((m, p, i) => names.includes(p.name) ? m | (1 << i) : m, 0);
+    const tanMask = maskOf([this.PINNED.name, ...this.TAN_PLAYERS]);
+    const coolMask = maskOf(this.COOL_PLAYERS);
 
-    for (let mask = 0; mask < (1 << n); mask++) {
-      if ((mask & requiredMask) !== requiredMask) continue;
-      let count = 0, sumA = 0;
-      for (let i = 0; i < n; i++) {
-        if (mask & (1 << i)) { count++; sumA += sorted[i].chips; }
+    const search = (tanReq, coolReq) => {
+      let bestMask = -1, bestDiff = Infinity;
+      for (let mask = 0; mask < (1 << n); mask++) {
+        if ((mask & tanReq) !== tanReq || (mask & coolReq)) continue;
+        let count = 0, sumA = 0;
+        for (let i = 0; i < n; i++) {
+          if (mask & (1 << i)) { count++; sumA += sorted[i].chips; }
+        }
+        if (count !== sizeA) continue;
+        const diff = Math.abs(sumA - (grand - sumA));
+        if (diff < bestDiff) { bestDiff = diff; bestMask = mask; }
       }
-      if (count !== sizeA) continue;
-      const diff = Math.abs(sumA - (grand - sumA));
-      if (diff < bestDiff) { bestDiff = diff; bestMask = mask; }
-    }
+      return bestMask;
+    };
+
+    // If the table requests can't all fit, keep just Dave's seat
+    let bestMask = search(tanMask, coolMask);
+    if (bestMask < 0) bestMask = search(maskOf([this.PINNED.name]), 0);
 
     const a = [], b = [];
     sorted.forEach((p, i) => (bestMask & (1 << i) ? a : b).push(p));
-
-    // Only swap when both players signed up and landed on opposite tables
-    this.SWAPS.forEach(([toTan, toOther]) => {
-      const i = b.findIndex(p => p.name === toTan);
-      const j = a.findIndex(p => p.name === toOther);
-      if (i >= 0 && j >= 0) [b[i], a[j]] = [a[j], b[i]];
-    });
     return [a, b];
   },
 
