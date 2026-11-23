@@ -7,7 +7,7 @@ const DB_SCHEMA = 'poker_league';
 // ─── Season ───
 // LIVE_SEASON is what the public site shows. To publish Season 20:
 // run season20_schedule.sql (once), then change this to 20.
-const LIVE_SEASON = 19;
+const LIVE_SEASON = 20;
 
 // Preview an unpublished season by adding ?preview=20 to any page URL.
 // Previews are read-only: RSVPs are turned off.

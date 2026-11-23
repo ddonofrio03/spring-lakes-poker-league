@@ -2,7 +2,7 @@
 const SUPABASE_URL = 'https://utucjtnhdkewcgyvgvsj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4OrSCnTMRaXai768QwAqeQ_U7w7CPuT';
 const DB_SCHEMA = 'poker_league';
-const SEASON = 19;
+const SEASON = 20;
 
 // NOTE: the admin password is deliberately NOT here. This file is served
 // publicly at /admin/config.js, so anything in it is readable by anyone.
